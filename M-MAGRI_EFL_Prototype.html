@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M-MAGRI — Reading Instruction Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --forest:#0D5E45;--forest2:#1D9E75;--forest3:#E1F5EE;--forest4:#9FE1CB;
+  --cream:#FAF7F2;--cream2:#EDE8DF;--ink:#1A1A14;--ink2:#4A4A3F;--ink3:#8A8A7A;
+  --amber:#C17F24;--amber2:#FEF3E2;--amber3:#FAC75A;
+  --blue:#1A5FA5;--blue2:#EBF3FC;--blue3:#9DC4ED;
+  --coral:#B54D2A;--coral2:#FAEAE4;
+  --ruby:#8B1A3B;--ruby2:#FAEAEE;--ruby3:#F4C1CB;
+  --r:14px;--shadow:0 2px 12px rgba(0,0,0,.08);--shadow2:0 4px 24px rgba(0,0,0,.12);
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--ink);min-height:100vh;overflow-x:hidden}
+
+/* ── TOPBAR ── */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(13,94,69,.97);backdrop-filter:blur(8px);height:56px;display:flex;align-items:center;padding:0 24px;gap:16px}
+.topbar-brand{font-family:'Playfair Display',serif;font-size:18px;color:#fff}
+.topbar-brand em{color:var(--forest4);font-style:italic}
+.topbar-desc{font-size:11.5px;color:rgba(255,255,255,.4)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.topbar-badge{font-size:11px;color:var(--forest4);background:rgba(255,255,255,.1);padding:4px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.18)}
+.topbar-avatar{width:30px;height:30px;border-radius:50%;background:var(--forest4);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--forest)}
+
+/* ── PROGRESS ── */
+.pbar{position:fixed;top:56px;left:0;right:0;z-index:99;background:#fff;border-bottom:1px solid rgba(0,0,0,.07)}
+.pstages{display:flex;height:46px;align-items:stretch;padding:0 20px;gap:4px}
+.ps{display:flex;align-items:center;gap:7px;padding:0 10px;cursor:pointer;border-bottom:3px solid transparent;transition:all .15s;flex-shrink:0}
+.ps.done{border-bottom-color:var(--forest2)}
+.ps.active{border-bottom-color:var(--forest)}
+.ps-num{width:22px;height:22px;border-radius:50%;background:var(--cream2);border:1.5px solid #ccc;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--ink3);transition:all .2s;flex-shrink:0}
+.ps.done .ps-num{background:var(--forest3);border-color:var(--forest2);color:var(--forest)}
+.ps.active .ps-num{background:var(--forest);border-color:var(--forest);color:#fff}
+.ps-lbl{font-size:11px;color:var(--ink3);white-space:nowrap}
+.ps.done .ps-lbl,.ps.active .ps-lbl{color:var(--ink);font-weight:500}
+.ps-arrow{color:var(--cream2);font-size:12px;margin:0 2px;align-self:center}
+
+/* ── LAYOUT ── */
+.main{margin-top:102px;max-width:860px;margin-left:auto;margin-right:auto;padding:28px 20px 80px}
+.screen{display:none;animation:fadeUp .25s ease}
+.screen.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── STAGE HEADERS ── */
+.stage-eyebrow{font-size:10.5px;font-weight:700;letter-spacing:.09em;padding:3px 10px;border-radius:20px;display:inline-block;margin-bottom:8px}
+.ey-bkf{background:var(--blue2);color:var(--blue)}
+.ey-mdt{background:var(--forest3);color:var(--forest)}
+.ey-jc{background:var(--amber2);color:var(--amber)}
+.ey-ic{background:var(--ruby2);color:var(--ruby)}
+.stage-title{font-family:'Playfair Display',serif;font-size:26px;color:var(--ink);margin-bottom:5px;line-height:1.2}
+.stage-sub{font-size:13.5px;color:var(--ink3);line-height:1.6;max-width:600px}
+.stage-hdr{margin-bottom:22px}
+
+/* ── CARDS ── */
+.card{background:#fff;border-radius:12px;border:1px solid rgba(0,0,0,.07);padding:18px 22px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card-hd{font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+
+/* ── HERO ── */
+.hero{text-align:center;padding:20px 0 16px}
+.hero-badge{font-size:11px;font-weight:700;letter-spacing:.08em;background:var(--forest3);color:var(--forest);padding:4px 14px;border-radius:20px;display:inline-block;margin-bottom:14px}
+.hero-title{font-family:'Playfair Display',serif;font-size:44px;color:var(--ink);line-height:1.1;margin-bottom:10px}
+.hero-title em{color:var(--forest);font-style:italic}
+.hero-sub{font-size:15px;color:var(--ink2);max-width:520px;margin:0 auto 20px;line-height:1.65}
+.hero-pills{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+.hero-pill{font-size:12px;background:#fff;border:1px solid var(--cream2);padding:5px 13px;border-radius:20px;color:var(--ink2)}
+
+/* ── VIDEO ── */
+.video-block{border-radius:10px;background:var(--ink);height:175px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden;margin-bottom:10px;transition:opacity .3s}
+.video-bg{position:absolute;inset:0;background:linear-gradient(135deg,#0D5E45 0%,#111 70%);opacity:.9}
+.vplay{width:52px;height:52px;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:1;transition:all .15s}
+.vplay:hover{background:rgba(255,255,255,.22);transform:scale(1.08)}
+.vinfo{position:absolute;bottom:10px;left:12px;right:12px;z-index:1}
+.vinfo-title{font-size:12.5px;font-weight:500;color:#fff;margin-bottom:2px}
+.vinfo-sub{font-size:10.5px;color:rgba(255,255,255,.5)}
+.v-done{background:var(--forest3);border:1px solid var(--forest4);border-radius:8px;padding:7px 12px;font-size:12.5px;color:var(--forest);display:none;align-items:center;gap:6px;margin-bottom:10px}
+.v-done.on{display:flex}
+
+/* ── VOCAB ── */
+.vocab-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+.vi{border:1.5px solid var(--cream2);border-radius:8px;padding:8px 11px;cursor:pointer;transition:all .14s;background:#fff}
+.vi:hover{border-color:var(--blue3);background:var(--blue2)}
+.vi.sel{border-color:var(--blue);background:var(--blue2)}
+.vi.ok{border-color:var(--forest2);background:var(--forest3);cursor:default}
+.vi.bad{border-color:var(--coral);background:var(--coral2);animation:shake .28s}
+.vi-word{font-size:13px;font-weight:600;color:var(--ink)}
+.vi-def{font-size:11.5px;color:var(--ink3);line-height:1.4}
+@keyframes shake{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px)}70%{transform:translateX(4px)}}
+
+/* ── QUIZ ── */
+.qz-q{font-size:13.5px;font-weight:500;color:var(--ink);margin-bottom:9px;line-height:1.55}
+.qz-opts{display:flex;flex-direction:column;gap:6px}
+.qz-o{border:1.5px solid var(--cream2);border-radius:8px;padding:9px 13px;cursor:pointer;font-size:13px;transition:all .14s;background:#fff}
+.qz-o:hover:not(.qz-ok):not(.qz-bad){background:var(--cream);border-color:var(--ink3)}
+.qz-o.qz-ok{border-color:var(--forest2);background:var(--forest3);color:var(--forest)}
+.qz-o.qz-bad{border-color:var(--coral);background:var(--coral2)}
+.qz-fb{font-size:12px;padding:7px 11px;border-radius:6px;display:none;margin-top:6px;line-height:1.5}
+.qz-fb.on{display:block}
+.qz-fb.ok{background:var(--forest3);color:var(--forest)}
+.qz-fb.bad{background:var(--coral2);color:var(--coral)}
+.qz-sep{height:1px;background:var(--cream2);margin:14px 0}
+
+/* ── CHART ── */
+.infog{background:var(--ink);border-radius:10px;padding:18px 20px;margin-bottom:14px}
+.infog-title{font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--forest4);margin-bottom:14px}
+.bars{display:flex;gap:10px;align-items:flex-end;height:88px;margin-bottom:6px}
+.bar-w{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.bar-fill{width:100%;border-radius:3px 3px 0 0;transition:height .9s ease;min-height:2px}
+.bar-val{font-size:10px;font-weight:600}
+.bar-lbl{font-size:9px;color:rgba(255,255,255,.45);text-align:center;line-height:1.3}
+.infog-foot{font-size:10px;color:rgba(255,255,255,.3);border-top:1px solid rgba(255,255,255,.07);padding-top:7px;margin-top:6px}
+
+/* ── READING TEXT ── */
+.rarea{background:#fff;border-radius:12px;border:1px solid rgba(0,0,0,.07);padding:24px 28px;margin-bottom:14px}
+.rmeta{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(0,0,0,.07)}
+.rgenre{font-size:9.5px;font-weight:700;letter-spacing:.08em;background:var(--forest3);color:var(--forest);padding:3px 9px;border-radius:20px}
+.rsrc{font-size:11px;color:var(--ink3)}
+.rtitle{font-family:'Playfair Display',serif;font-size:22px;color:var(--ink);margin-bottom:4px;line-height:1.25}
+.rsub{font-size:12.5px;color:var(--ink3);font-style:italic;margin-bottom:16px}
+.tpara{font-size:14px;line-height:1.82;color:var(--ink2);margin-bottom:10px;padding:9px 12px;border-radius:8px;border:1.5px solid transparent;cursor:pointer;transition:all .14s}
+.tpara:hover{background:var(--cream)}
+.tpara.hi-issue{background:#EFF6FF;border-color:#BFDBFE}
+.tpara.hi-for{background:#ECFDF5;border-color:#A7F3D0}
+.tpara.hi-against{background:#FEF2F2;border-color:#FECACA}
+.tpara.hi-rec{background:#FFFBEB;border-color:#FDE68A}
+.glabel{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.06em;padding:1px 7px;border-radius:3px;margin-bottom:4px}
+.gl-i{background:#DBEAFE;color:#1A5FA5}
+.gl-f{background:#D1FAE5;color:#065F46}
+.gl-a{background:#FEE2E2;color:#991B1B}
+.gl-r{background:#FEF3C7;color:#92400E}
+
+/* ── STAGE LEGEND ── */
+.slegend{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:11px}
+.sli{border-radius:7px;padding:7px 8px;text-align:center;cursor:pointer;transition:all .13s;border:1.5px solid transparent}
+.sli:hover{transform:translateY(-1px)}
+.sli-num{font-size:9.5px;font-weight:700;letter-spacing:.05em}
+.sli-nm{font-size:10.5px}
+.sli.si{background:#EFF6FF;border-color:#93C5FD;color:#1A5FA5}
+.sli.sf{background:#ECFDF5;border-color:#6EE7B7;color:#065F46}
+.sli.sa{background:#FEF2F2;border-color:#FCA5A5;color:#991B1B}
+.sli.sr{background:#FFFBEB;border-color:#FCD34D;color:#92400E}
+.sli.active-mode{box-shadow:0 0 0 2.5px var(--ink)}
+.anno-hint{background:var(--blue2);border:1px solid var(--blue3);border-radius:7px;padding:9px 13px;font-size:12.5px;color:var(--blue);margin-bottom:11px}
+
+/* ── LANG FEATURES ── */
+.lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.lf-box{background:var(--cream);border-radius:8px;padding:11px 13px}
+.lf-label{font-size:10px;font-weight:700;letter-spacing:.07em;margin-bottom:5px}
+.lf-text{font-size:12px;color:var(--ink2);line-height:1.6}
+
+/* ── HOTS ── */
+.hots-item{background:#fff;border-radius:10px;border:1px solid rgba(0,0,0,.07);padding:15px 18px;margin-bottom:10px}
+.hots-num{font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--amber);margin-bottom:3px}
+.hots-q{font-size:13.5px;font-weight:500;color:var(--ink);margin-bottom:5px;line-height:1.55}
+.hots-lvl{font-size:11px;color:var(--ink3);margin-bottom:9px}
+textarea{width:100%;padding:9px 12px;border:1.5px solid var(--cream2);border-radius:7px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--ink);resize:vertical;min-height:76px;outline:none;transition:border-color .14s;background:var(--cream)}
+textarea:focus{border-color:var(--forest2);background:#fff}
+.wc{font-size:10.5px;color:var(--ink3);text-align:right;margin-top:3px}
+
+/* ── PADLET ── */
+.padlet-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:9px;margin:12px 0 6px}
+.stickycard{border-radius:9px;padding:11px 13px;font-size:12px;line-height:1.55;position:relative;min-height:90px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.sc1{background:#FFF9C4;transform:rotate(-0.7deg)}
+.sc2{background:#DCEDC8;transform:rotate(0.4deg)}
+.sc3{background:#FFE0B2;transform:rotate(-0.5deg)}
+.sc4{background:#F8BBD0;transform:rotate(0.6deg)}
+.sc5{background:#E1F5FE;transform:rotate(-0.3deg)}
+.sc-grp{font-size:9.5px;font-weight:700;letter-spacing:.07em;opacity:.5;margin-bottom:3px}
+.sc-txt{color:var(--ink);padding-bottom:18px}
+.sc-like{position:absolute;bottom:7px;right:9px;font-size:10px;color:var(--ink3);cursor:pointer;transition:all .14s}
+.sc-like:hover{transform:scale(1.2)}
+.pad-input{background:#fff;border:1.5px dashed var(--cream2);border-radius:9px;padding:12px;margin-bottom:10px;transition:border-color .14s}
+.pad-input:hover{border-color:var(--forest4)}
+.pad-btn{background:var(--forest);color:#fff;border:none;border-radius:6px;padding:7px 16px;font-size:12.5px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:7px;transition:all .14s}
+.pad-btn:hover{background:var(--forest2)}
+
+/* ── IC QUESTIONS ── */
+.icq{background:#fff;border-radius:10px;border:1px solid rgba(0,0,0,.07);padding:16px 18px;margin-bottom:10px}
+.icq-hd{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.icq-num{width:26px;height:26px;border-radius:50%;background:var(--ruby2);color:var(--ruby);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.icq-lvl{font-size:10.5px;padding:2px 8px;border-radius:20px;font-weight:600}
+.lv-lit{background:var(--blue2);color:var(--blue)}
+.lv-inf{background:var(--amber2);color:var(--amber)}
+.lv-eval{background:var(--ruby2);color:var(--ruby)}
+.icq-q{font-size:13.5px;font-weight:500;color:var(--ink);margin-bottom:9px;line-height:1.55}
+.icq-opts{display:flex;flex-direction:column;gap:5px}
+.icq-o{border:1.5px solid var(--cream2);border-radius:7px;padding:8px 12px;cursor:pointer;font-size:13px;transition:all .13s;background:#fff}
+.icq-o:hover:not(.icq-locked){background:var(--cream);border-color:var(--ink3)}
+.icq-o.icq-sel{border-color:var(--ruby);background:var(--ruby2)}
+.icq-o.icq-ok{border-color:var(--forest2);background:var(--forest3);color:var(--forest)}
+.icq-o.icq-bad{border-color:var(--coral);background:var(--coral2)}
+
+/* ── IC STATUS DOTS ── */
+.ic-dots{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.ic-dot-item{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink3)}
+.iddot{width:7px;height:7px;border-radius:50%;background:var(--cream2)}
+.iddot.on{background:var(--forest2)}
+
+/* ── JOURNAL ── */
+.reflprompt{background:var(--amber2);border:1px solid var(--amber3);border-radius:9px;padding:13px 15px;font-size:13px;color:var(--ink2);line-height:1.65;font-style:italic;margin-bottom:10px}
+
+/* ── SCORE ── */
+.scorecard{background:var(--ink);border-radius:14px;padding:28px;text-align:center;color:#fff;margin-bottom:18px}
+.sc-bignum{font-family:'Playfair Display',serif;font-size:68px;color:var(--forest4);line-height:1}
+.sc-denom{font-size:20px;color:rgba(255,255,255,.35)}
+.sc-lbl{font-size:14px;color:rgba(255,255,255,.55);margin-top:4px;margin-bottom:18px}
+.sc-bars{display:flex;gap:12px;justify-content:center}
+.scmb{text-align:center}
+.scmb-track{width:36px;height:72px;background:rgba(255,255,255,.1);border-radius:3px;margin:0 auto 5px;display:flex;align-items:flex-end;overflow:hidden}
+.scmb-fill{width:100%;border-radius:3px;transition:height 1.2s ease}
+.scmb-lbl{font-size:9.5px;color:rgba(255,255,255,.4);line-height:1.4}
+
+/* ── CONGRATS ── */
+.congrats{text-align:center;padding:22px 0}
+.cg-icon{font-size:58px;margin-bottom:10px}
+.cg-title{font-family:'Playfair Display',serif;font-size:30px;color:var(--forest);margin-bottom:7px}
+.cg-sub{font-size:14px;color:var(--ink2);line-height:1.65;margin-bottom:18px}
+
+/* ── DIVIDER ── */
+.divider{display:flex;align-items:center;gap:10px;margin:18px 0 12px}
+.div-line{flex:1;height:1px;background:rgba(0,0,0,.07)}
+.div-txt{font-size:10.5px;font-weight:700;letter-spacing:.07em;color:var(--ink3);white-space:nowrap}
+
+/* ── NAV ── */
+.navrow{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding-top:18px;border-top:1px solid rgba(0,0,0,.07)}
+.btn-n{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:8px;font-size:13.5px;font-weight:500;cursor:pointer;border:1.5px solid;font-family:'DM Sans',sans-serif;transition:all .14s}
+.btn-back{background:#fff;border-color:var(--cream2);color:var(--ink2)}
+.btn-back:hover{background:var(--cream);border-color:var(--ink3)}
+.btn-next{background:var(--forest);border-color:var(--forest);color:#fff}
+.btn-next:hover{background:var(--forest2);transform:translateY(-1px)}
+.btn-fin{background:var(--amber);border-color:var(--amber);color:#fff}
+.btn-fin:hover{background:#A0691A}
+
+/* ── RESULT TILES ── */
+.tile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{border-radius:10px;padding:14px;cursor:pointer;transition:all .14s}
+.tile:hover{transform:translateY(-2px)}
+.tile-lbl{font-size:12px;font-weight:600;margin-bottom:3px}
+.tile-sub{font-size:11.5px;line-height:1.4}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-brand">M-<em>MAGRI</em></div>
+  <div class="topbar-desc">EFL Reading Instruction Platform · Grade X</div>
+  <div class="topbar-right">
+    <div class="topbar-badge">🎓 Student Mode</div>
+    <div class="topbar-avatar">S</div>
+  </div>
+</div>
+
+<!-- PROGRESS BAR -->
+<div class="pbar">
+  <div class="pstages">
+    <div class="ps active" id="ps0" onclick="nav(0)">
+      <div class="ps-num" id="pn0">1</div>
+      <div class="ps-lbl">BKF — Background Knowledge</div>
+    </div>
+    <div class="ps-arrow">›</div>
+    <div class="ps" id="ps1" onclick="nav(1)">
+      <div class="ps-num" id="pn1">2</div>
+      <div class="ps-lbl">MDT — Text Analysis</div>
+    </div>
+    <div class="ps-arrow">›</div>
+    <div class="ps" id="ps2" onclick="nav(2)">
+      <div class="ps-num" id="pn2">3</div>
+      <div class="ps-lbl">JC — Class Discussion</div>
+    </div>
+    <div class="ps-arrow">›</div>
+    <div class="ps" id="ps3" onclick="nav(3)">
+      <div class="ps-num" id="pn3">4</div>
+      <div class="ps-lbl">IC — Independent Test</div>
+    </div>
+    <div class="ps-arrow">›</div>
+    <div class="ps" id="ps4" onclick="nav(4)">
+      <div class="ps-num" id="pn4">✓</div>
+      <div class="ps-lbl">Results</div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ════ SCREEN 0 · BKF ════ -->
+<div class="screen on" id="sc0">
+  <div class="hero">
+    <div class="hero-badge">STAGE 1 · BUILDING KNOWLEDGE OF THE FIELD</div>
+    <div class="hero-title">Social Media &amp;<br><em>Teenagers</em></div>
+    <div class="hero-sub">Before reading, we build background knowledge and key vocabulary about today's discussion topic.</div>
+    <div class="hero-pills">
+      <div class="hero-pill">📚 Discussion Text</div>
+      <div class="hero-pill">⏱ 90 minutes</div>
+      <div class="hero-pill">🎯 Grade X — Phase E</div>
+      <div class="hero-pill">📱 MALL + Multimodal</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">🎬 Watch a Short Video (approx. 90 seconds)</div>
+    <div class="video-block" id="vmock" onclick="watchVid()">
+      <div class="video-bg"></div>
+      <div class="vplay">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg>
+      </div>
+      <div class="vinfo">
+        <div class="vinfo-title">"Teens &amp; Social Media — Two Sides of the Story"</div>
+        <div class="vinfo-sub">1:32 · English · Subtitles available</div>
+      </div>
+    </div>
+    <div class="v-done" id="vdone">✅ Video complete! Note down one argument <em>for</em> and one argument <em>against</em> banning social media.</div>
+    <div style="font-size:12.5px;color:var(--ink3);line-height:1.6">While watching, write in your notebook: <b>(1)</b> one argument supporting the ban, and <b>(2)</b> one argument opposing it.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">📖 Vocabulary Matching — Key Words</div>
+    <div style="font-size:12.5px;color:var(--ink3);margin-bottom:12px">Click a word, then click its correct definition. They will connect when matched.</div>
+    <div id="vocabContainer"></div>
+    <div id="vocabDone" style="display:none;background:var(--forest3);border:1px solid var(--forest4);border-radius:7px;padding:9px 13px;font-size:13px;color:var(--forest);margin-top:8px">🎉 All key vocabulary matched! You are ready to read.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">⚡ Pre-Reading Quiz — 3 Questions</div>
+    <div id="preqContainer"></div>
+  </div>
+
+  <div class="navrow">
+    <div></div>
+    <button class="btn-n btn-next" onclick="nav(1)">Continue to Reading Text →</button>
+  </div>
+</div>
+
+<!-- ════ SCREEN 1 · MDT ════ -->
+<div class="screen" id="sc1">
+  <div class="stage-hdr">
+    <div class="stage-eyebrow ey-mdt">STAGE 2 · MODELLING &amp; DECONSTRUCTING TEXT</div>
+    <div class="stage-title">Read &amp; Analyse the Text</div>
+    <div class="stage-sub">Select a genre label below, then click each paragraph to annotate its stage in the Discussion Text structure.</div>
+  </div>
+
+  <div class="slegend">
+    <div class="sli si" onclick="setMode('issue')" id="sl_issue"><div class="sli-num">ISSUE</div><div class="sli-nm">Issue / Thesis</div></div>
+    <div class="sli sf" onclick="setMode('for')" id="sl_for"><div class="sli-num">ARGS FOR</div><div class="sli-nm">Pro-Ban</div></div>
+    <div class="sli sa" onclick="setMode('against')" id="sl_against"><div class="sli-num">ARGS AGAINST</div><div class="sli-nm">Anti-Ban</div></div>
+    <div class="sli sr" onclick="setMode('rec')" id="sl_rec"><div class="sli-num">RECOMMENDATION</div><div class="sli-nm">Conclusion</div></div>
+  </div>
+  <div class="anno-hint" id="annohint">💡 Select a label above → click a paragraph to tag it. Click again to remove the tag.</div>
+
+  <div class="infog">
+    <div class="infog-title">📊 SOCIAL MEDIA USE AMONG INDONESIAN TEENAGERS (KOMINFO, 2024)</div>
+    <div class="bars" id="chartBars"></div>
+    <div class="infog-foot">Source: Kominfo Survey 2024 · n = 2,400 respondents aged 13–17 · Data in percentages</div>
+  </div>
+
+  <div class="rarea">
+    <div class="rmeta">
+      <span class="rgenre">DISCUSSION TEXT</span>
+      <span class="rsrc">Adapted from The Guardian Education, 2024</span>
+    </div>
+    <div class="rtitle">Should Social Media Be Banned for Teenagers?</div>
+    <div class="rsub">An Issue Worth Debating in the Digital Age</div>
+    <div id="readingParas"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">🏷️ Your Genre Annotation Progress</div>
+    <div id="annoProgress"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">🔬 Language Features of Discussion Text</div>
+    <div class="lang-grid">
+      <div class="lf-box"><div class="lf-label" style="color:var(--forest)">MODALITY</div><div class="lf-text"><em>should, must, might, could, may</em> — express recommendations and possibility</div></div>
+      <div class="lf-box"><div class="lf-label" style="color:var(--amber)">CONTRAST CONNECTIVES</div><div class="lf-text"><em>however, on the other hand, whereas, although</em></div></div>
+      <div class="lf-box"><div class="lf-label" style="color:var(--blue)">EVALUATIVE VOCABULARY</div><div class="lf-text"><em>beneficial, detrimental, controversial, damaging</em></div></div>
+      <div class="lf-box"><div class="lf-label" style="color:var(--coral)">TEXTUAL MARKERS</div><div class="lf-text"><em>advocates argue, critics contend, studies suggest</em></div></div>
+    </div>
+  </div>
+
+  <div class="navrow">
+    <button class="btn-n btn-back" onclick="nav(0)">← Back</button>
+    <button class="btn-n btn-next" onclick="nav(2)">Continue to Group Discussion →</button>
+  </div>
+</div>
+
+<!-- ════ SCREEN 2 · JC ════ -->
+<div class="screen" id="sc2">
+  <div class="stage-hdr">
+    <div class="stage-eyebrow ey-jc">STAGE 3 · JOINT CONSTRUCTION</div>
+    <div class="stage-title">Discussion &amp; Collaborative Analysis</div>
+    <div class="stage-sub">Answer the HOTS questions, then share your ideas on the class discussion board.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">🧠 HOTS Questions (Discuss with Your Group)</div>
+    <div id="hotsContainer"></div>
+  </div>
+
+  <div class="divider">
+    <div class="div-line"></div>
+    <div class="div-txt">📌 CLASS PADLET — SHARE YOUR THINKING</div>
+    <div class="div-line"></div>
+  </div>
+
+  <div style="font-size:12.5px;color:var(--ink3);margin-bottom:10px;line-height:1.6">Post your answer to Question 2 or 4 on the shared board. Your classmates can read and ♥ your post.</div>
+  <div class="pad-input">
+    <textarea id="padTxt" placeholder="Write your response here... (min. 10 words)" oninput="padCount()"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:5px">
+      <span id="padWc" style="font-size:11px;color:var(--ink3)">0 words</span>
+      <button class="pad-btn" onclick="postPad()">📌 Post to Board</button>
+    </div>
+  </div>
+  <div class="padlet-board" id="padBoard"></div>
+
+  <div class="navrow">
+    <button class="btn-n btn-back" onclick="nav(1)">← Back</button>
+    <button class="btn-n btn-next" onclick="nav(3)">Continue to Independent Test →</button>
+  </div>
+</div>
+
+<!-- ════ SCREEN 3 · IC ════ -->
+<div class="screen" id="sc3">
+  <div class="stage-hdr">
+    <div class="stage-eyebrow ey-ic">STAGE 4 · INDEPENDENT CONSTRUCTION</div>
+    <div class="stage-title">Independent Comprehension Test</div>
+    <div class="stage-sub">Answer all 6 questions on your own — no help from peers or notes. This is your main assessment data.</div>
+  </div>
+  <div class="ic-dots" id="icDots"></div>
+  <div id="icQContainer"></div>
+
+  <div class="divider">
+    <div class="div-line"></div>
+    <div class="div-txt">📔 READING RESPONSE JOURNAL</div>
+    <div class="div-line"></div>
+  </div>
+  <div class="reflprompt">"What is your personal stance on this issue after reading? Did the text change your opinion? Explain your answer with at least one piece of evidence from the text."</div>
+  <textarea id="jrnlTxt" placeholder="Write your reading reflection here... (minimum 3 sentences)" style="min-height:90px" oninput="jrnlCount()"></textarea>
+  <div class="wc" id="jrnlWc">0 words</div>
+
+  <div class="navrow">
+    <button class="btn-n btn-back" onclick="nav(2)">← Back</button>
+    <button class="btn-n btn-fin" onclick="submitAll()">Finish &amp; See My Score ✓</button>
+  </div>
+</div>
+
+<!-- ════ SCREEN 4 · RESULTS ════ -->
+<div class="screen" id="sc4">
+  <div class="congrats">
+    <div class="cg-icon">🎓</div>
+    <div class="cg-title">One Full M-MAGRI Cycle Complete!</div>
+    <div class="cg-sub">You have completed all four stages of the Teaching-Learning Cycle.<br>Here is a summary of your learning today.</div>
+  </div>
+  <div class="scorecard" id="scoreCard"></div>
+  <div class="tile-grid">
+    <div class="card">
+      <div class="card-hd">✅ Activities Completed</div>
+      <div id="actList" style="font-size:12.5px;color:var(--ink2);line-height:1.9"></div>
+    </div>
+    <div class="card">
+      <div class="card-hd">📈 Reading Strategies Practised</div>
+      <div style="font-size:12.5px;color:var(--ink2);line-height:1.9">✓ Predicting from visuals &amp; video<br>✓ Identifying genre structure<br>✓ Making inferences from text<br>✓ Evaluating arguments critically<br>✓ Collaborative discussion (JC)<br>✓ Reflecting on reading process</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hd">🔄 What's Next?</div>
+    <div class="tile-grid" style="margin:0">
+      <div class="tile" style="background:var(--forest3)" onclick="nav(0)">
+        <div class="tile-lbl" style="color:var(--forest)">🔁 Repeat This Session</div>
+        <div class="tile-sub" style="color:var(--forest)">Try again with the same text</div>
+      </div>
+      <div class="tile" style="background:var(--blue2)">
+        <div class="tile-lbl" style="color:var(--blue)">📚 Next Text</div>
+        <div class="tile-sub" style="color:var(--blue)">Exposition Text — Session 2</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const vocabPairs = [
+  {w:'beneficial',d:'providing an advantage or positive effect'},
+  {w:'detrimental',d:'causing harm, damage, or negative outcomes'},
+  {w:'controversial',d:'causing strong disagreement or debate'},
+  {w:'regulate',d:'to control or supervise through official rules'},
+  {w:'moderate',d:'to avoid extremes; to keep within reasonable limits'},
+  {w:'exposure',d:'the state of being in contact with or affected by something'},
+];
+
+const preQuestions = [
+  {
+    q:'On average, how many hours per day do Indonesian teenagers spend on social media?',
+    opts:['1–2 hours','3–4 hours','5–7 hours','More than 8 hours'],
+    ans:2,
+    exp:'According to Kominfo (2024), Indonesian teenagers spend an average of 5–7 hours per day on social media platforms.'
+  },
+  {
+    q:'What is the defining feature of a Discussion Text genre?',
+    opts:['It tells a story in chronological order','It presents arguments from both sides of an issue','It explains how something works step by step','It persuades the reader to accept one side only'],
+    ans:1,
+    exp:'A Discussion Text presents arguments for and against a controversial issue, then usually ends with a recommendation or conclusion.'
+  },
+  {
+    q:'Which of the following is most commonly cited as a POSITIVE effect of social media on teenagers?',
+    opts:['Reduced sleep quality','Social connection and access to information','Increased cyberbullying','Lower academic performance'],
+    ans:1,
+    exp:'Social connection, information access, and creative expression are the positive effects consistently found in research literature.'
+  },
+];
+
+const textData = [
+  {id:'tp0',stage:'issue',text:'The rapid growth of social media platforms such as Instagram, TikTok, and X (formerly Twitter) has transformed the way teenagers communicate, consume information, and express themselves. With over 65% of Indonesian teenagers spending more than five hours daily on these platforms, questions have arisen about whether such unrestricted access is truly beneficial or potentially damaging to their development. The debate over whether governments and parents should impose a complete ban on social media for teenagers has intensified in recent years, making it one of the most pressing educational and policy issues of our time.'},
+  {id:'tp1',stage:'for',text:'Advocates of banning social media for teenagers argue that the platforms expose young people to harmful content, including cyberbullying, misinformation, and unrealistic body image standards. Research from the Indonesian Child Protection Commission (KPAI, 2023) found that 42% of teenagers reported experiencing online harassment, which significantly increased anxiety and reduced academic performance. Furthermore, the addictive algorithms designed by technology companies deliberately exploit the dopamine reward system of adolescents, making it extremely difficult for them to regulate their own usage. From this perspective, a temporary ban might protect teenagers during their most psychologically vulnerable years.'},
+  {id:'tp2',stage:'for',text:'Moreover, studies published in the Journal of Adolescent Health (2024) indicate a strong correlation between heavy social media use and declining reading comprehension, reduced attention spans, and weaker critical thinking skills. Supporters of the ban contend that if teenagers cannot moderate their own social media consumption, then external regulation through legislative measures should be considered. Australia, for instance, introduced legislation in 2024 prohibiting children under 16 from accessing social media platforms, citing evidence of significant psychological harm.'},
+  {id:'tp3',stage:'against',text:'However, opponents of a social media ban argue that such a policy would be both ineffective and counterproductive. Critics contend that determined teenagers would simply circumvent restrictions through virtual private networks (VPNs) or alternate devices, rendering the ban largely symbolic. More importantly, social media has become an integral part of how young people build social connections, participate in civic discourse, and develop their digital literacy skills — all of which are essential competencies for the 21st-century workplace. Banning access entirely would deprive teenagers of opportunities to practise responsible digital citizenship under guided supervision.'},
+  {id:'tp4',stage:'against',text:'On the other hand, educators and child psychologists increasingly argue that the solution lies not in prohibition, but in digital literacy education. Teaching teenagers how to critically evaluate online content, manage screen time mindfully, and recognise manipulation tactics employed by algorithms represents a more sustainable and empowering approach. Countries like Finland and Singapore have achieved significantly better outcomes by integrating structured media literacy programmes into their national curricula rather than imposing blanket bans.'},
+  {id:'tp5',stage:'rec',text:'Taking these competing perspectives into account, it would be unwise to impose an outright ban on social media for teenagers. Instead, it is recommended that governments, schools, and families collaborate to develop a comprehensive digital well-being framework. This should include age-appropriate digital literacy programmes embedded within the school curriculum, mandatory transparency requirements for social media companies regarding algorithmic design, and family-led approaches that encourage open conversations about responsible online behaviour. Such a balanced strategy would respect teenagers\'s agency while providing meaningful protection from the most harmful aspects of unregulated social media use.'},
+];
+
+const chartItems = [
+  {lbl:'5+ hours\nper day',pct:65,color:'#4ECFAB',unit:'65%'},
+  {lbl:'Experienced\ncyberbullying',pct:42,color:'#F87171',unit:'42%'},
+  {lbl:'Exposed\nto hoaxes',pct:58,color:'#FBB040',unit:'58%'},
+  {lbl:'Find info\nuseful',pct:74,color:'#60A5FA',unit:'74%'},
+  {lbl:'Have\ndigital lit.',pct:31,color:'#C084FC',unit:'31%'},
+];
+
+const hotsQs = [
+  {n:1,lvl:'Inferential (C4)',q:'Based on the Recommendation paragraph, what is the author\'s actual position — for or against the ban? Support your answer with textual evidence.',ph:'Example: "The author opposes the ban because the phrase \'it would be unwise\' signals..."'},
+  {n:2,lvl:'Evaluative (C5)',q:'Which side of the argument do you find more convincing — pro-ban or anti-ban? Justify your choice using at least one piece of data or evidence from the text.',ph:'Compare the strength of both sides critically and explain your reasoning...'},
+  {n:3,lvl:'Analytical (C4)',q:'How does the data shown in the infographic (bar chart) support the arguments presented in the Arguments For section? Explain the connection.',ph:'Analyse how the percentage data relates to specific claims in the text...'},
+  {n:4,lvl:'Synthesis (C5)',q:'Whose perspective is missing from this discussion? Who should have been heard but was not represented in the text?',ph:'Identify the absent voice(s) and explain why their perspective matters...'},
+];
+
+const icQs = [
+  {lvl:'lv-lit',lvlTxt:'Literal',q:'According to KPAI (2023), what percentage of Indonesian teenagers reported experiencing online harassment?',opts:['25%','42%','58%','71%'],ans:1},
+  {lvl:'lv-lit',lvlTxt:'Literal',q:'Which country is mentioned in the text as having introduced legislation banning social media for children under 16?',opts:['United Kingdom','United States','Australia','Japan'],ans:2},
+  {lvl:'lv-inf',lvlTxt:'Inferential',q:'What can be logically inferred from the fact that teenagers can bypass a ban using VPNs?',opts:['Social media bans are highly effective in all countries','A ban alone, without digital literacy education, may be insufficient','VPNs should also be banned simultaneously','Teenagers do not genuinely want to use social media'],ans:1},
+  {lvl:'lv-inf',lvlTxt:'Inferential',q:'Why does the author mention Finland and Singapore? What is their rhetorical function in the text?',opts:['To show that Asia is more advanced than Indonesia','To prove that a total ban is the best solution','To support the argument that digital literacy is more effective than a ban','To criticise Australia\'s policy indirectly'],ans:2},
+  {lvl:'lv-eval',lvlTxt:'Evaluative',q:'How strong is the argument that social media damages teenagers\' reading comprehension and critical thinking?',opts:['Very strong — directly supported by neurological data','Fairly strong — a specific academic journal is cited','Weak — no control group is mentioned in the referenced studies','Irrelevant — this does not apply to the Indonesian education context'],ans:1},
+  {lvl:'lv-eval',lvlTxt:'Evaluative',q:'Is the author\'s recommendation realistic to implement in Indonesia today? Choose the most defensible assessment.',opts:['Very realistic — all the required elements already exist','Fairly realistic but requires significant investment in education','Unrealistic — Indonesia\'s digital infrastructure is insufficient','The recommendation is too vague and needs further specification'],ans:1},
+];
+
+const initPads = [
+  {g:'Group 1',t:'Banning alone is not enough. Finland proves that digital literacy education works much better. We should follow that approach instead.',c:'sc1',lk:4},
+  {g:'Group 2',t:'The strongest argument against banning: teens will just use VPNs anyway. So the ban becomes pointless. We need education about responsible usage.',c:'sc2',lk:7},
+  {g:'Group 3',t:'The missing voice in this text is the TEENAGERS themselves! Researchers and governments are quoted, but no actual teen perspective is included anywhere.',c:'sc3',lk:12},
+  {g:'Group 4',t:'The 42% harassment statistic is very powerful. It gives strong support for the need for some form of regulation, even if not a total ban.',c:'sc4',lk:5},
+];
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+let vidDone=false;
+let vwSelW=null,vwSelD=null,vwSelWKey=null,vwSelDKey=null;
+let vocabMatched={},vocabCount=0;
+let preAns={};
+let annoMode='issue',paraAnno={};
+let hotsAns={};
+let icAns={},icDone=false;
+let padPosts=[...initPads];
+
+// ── NAVIGATION ──────────────────────────────────────────────────────────────
+function nav(n){
+  document.querySelectorAll('.screen').forEach((s,i)=>s.classList.toggle('on',i===n));
+  document.querySelectorAll('.ps').forEach((p,i)=>{
+    p.classList.remove('active','done');
+    if(i<n)p.classList.add('done');
+    if(i===n)p.classList.add('active');
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  buildVocab();
+  buildPreQ();
+  buildChart();
+  buildText();
+  updateAnno();
+  buildHOTS();
+  buildPad();
+  buildIC();
+  updateICDots();
+});
+
+// ── VIDEO ──────────────────────────────────────────────────────────────────
+function watchVid(){
+  if(vidDone)return;
+  const m=document.getElementById('vmock');
+  m.querySelector('.vplay').innerHTML='<div style="color:#fff;font-size:11px;font-weight:600">▶ PLAYING</div>';
+  setTimeout(()=>{
+    vidDone=true;
+    document.getElementById('vdone').classList.add('on');
+    m.style.opacity='.5';
+  },1400);
+}
+
+// ── VOCAB ──────────────────────────────────────────────────────────────────
+function buildVocab(){
+  const words=vocabPairs.map(v=>v.w);
+  const defs=vocabPairs.map(v=>v.d);
+  const sdefs=[...defs].sort(()=>Math.random()-.5);
+  let h='<div class="vocab-grid" id="vwGrid">';
+  words.forEach((w,i)=>h+=`<div class="vi" id="vw${i}" onclick="pickV('w',${i},'${w}')"><div class="vi-word">${w}</div></div>`);
+  h+='</div><div style="font-size:11px;color:var(--ink3);margin:6px 0 8px">▼ Now click the matching definition:</div><div class="vocab-grid" id="vdGrid">';
+  sdefs.forEach((d,i)=>{
+    const origKey=vocabPairs.find(v=>v.d===d).w;
+    h+=`<div class="vi" id="vd${i}" onclick="pickV('d',${i},'${origKey}')"><div class="vi-def">${d}</div></div>`;
+  });
+  h+='</div>';
+  document.getElementById('vocabContainer').innerHTML=h;
+}
+
+function pickV(type,idx,key){
+  if(vocabMatched[key])return;
+  if(type==='w'){
+    document.querySelectorAll('#vwGrid .vi').forEach(e=>e.classList.remove('sel'));
+    document.getElementById('vw'+idx).classList.add('sel');
+    vwSelW=idx;vwSelWKey=key;
+  } else {
+    document.querySelectorAll('#vdGrid .vi').forEach(e=>e.classList.remove('sel'));
+    document.getElementById('vd'+idx).classList.add('sel');
+    vwSelD=idx;vwSelDKey=key;
+  }
+  if(vwSelW!==null&&vwSelD!==null){
+    if(vwSelWKey===vwSelDKey){
+      document.getElementById('vw'+vwSelW).classList.remove('sel');
+      document.getElementById('vw'+vwSelW).classList.add('ok');
+      document.getElementById('vd'+vwSelD).classList.remove('sel');
+      document.getElementById('vd'+vwSelD).classList.add('ok');
+      vocabMatched[vwSelWKey]=true;
+      vocabCount++;
+      if(vocabCount===vocabPairs.length) document.getElementById('vocabDone').style.display='block';
+    } else {
+      ['vw'+vwSelW,'vd'+vwSelD].forEach(id=>{
+        document.getElementById(id).classList.add('bad');
+        setTimeout(()=>document.getElementById(id).classList.remove('bad','sel'),500);
+      });
+    }
+    vwSelW=null;vwSelD=null;vwSelWKey=null;vwSelDKey=null;
+  }
+}
+
+// ── PRE-QUIZ ──────────────────────────────────────────────────────────────
+function buildPreQ(){
+  let h='';
+  preQuestions.forEach((q,qi)=>{
+    h+=`<div style="margin-bottom:16px"><div class="qz-q">${qi+1}. ${q.q}</div><div class="qz-opts">`;
+    q.opts.forEach((o,oi)=>h+=`<div class="qz-o" id="pq${qi}_${oi}" onclick="answPre(${qi},${oi})">${o}</div>`);
+    h+=`</div><div class="qz-fb" id="pqf${qi}"></div>`;
+    if(qi<preQuestions.length-1)h+='<div class="qz-sep"></div>';
+    h+='</div>';
+  });
+  document.getElementById('preqContainer').innerHTML=h;
+}
+
+function answPre(qi,oi){
+  if(preAns[qi]!==undefined)return;
+  preAns[qi]=oi;
+  document.querySelectorAll(`[id^="pq${qi}_"]`).forEach(e=>e.style.pointerEvents='none');
+  const q=preQuestions[qi];
+  const fb=document.getElementById('pqf'+qi);
+  document.getElementById(`pq${qi}_${oi}`).classList.add(oi===q.ans?'qz-ok':'qz-bad');
+  if(oi!==q.ans) document.getElementById(`pq${qi}_${q.ans}`).classList.add('qz-ok');
+  fb.textContent=(oi===q.ans?'✓ Correct! ':'✗ Not quite. ')+q.exp;
+  fb.classList.add('on',oi===q.ans?'ok':'bad');
+}
+
+// ── CHART ──────────────────────────────────────────────────────────────────
+function buildChart(){
+  let h='';
+  chartItems.forEach(b=>h+=`<div class="bar-w"><div class="bar-val" style="color:${b.color}">${b.unit}</div><div class="bar-fill" style="height:0;background:${b.color}" data-h="${b.pct}"></div><div class="bar-lbl">${b.lbl.replace('\n','<br>')}</div></div>`);
+  document.getElementById('chartBars').innerHTML=h;
+  setTimeout(()=>document.querySelectorAll('.bar-fill').forEach(b=>b.style.height=b.dataset.h+'%'),400);
+}
+
+// ── TEXT & ANNOTATION ──────────────────────────────────────────────────────
+const sCls={issue:'hi-issue',for:'hi-for',against:'hi-against',rec:'hi-rec'};
+const sLbl={issue:'ISSUE',for:'ARGS FOR',against:'ARGS AGAINST',rec:'RECOMMENDATION'};
+const sGl={issue:'gl-i',for:'gl-f',against:'gl-a',rec:'gl-r'};
+const sNames={issue:'Issue / Thesis',for:'Arguments For',against:'Arguments Against',rec:'Recommendation'};
+
+function buildText(){
+  let h='';
+  textData.forEach(p=>h+=`<div class="tpara" id="${p.id}" onclick="annoPara('${p.id}')"><div id="lbl_${p.id}" style="margin-bottom:3px"></div>${p.text}</div>`);
+  document.getElementById('readingParas').innerHTML=h;
+}
+
+function setMode(m){
+  annoMode=m;
+  document.querySelectorAll('.sli').forEach(e=>e.classList.remove('active-mode'));
+  document.getElementById('sl_'+m).classList.add('active-mode');
+  document.getElementById('annohint').innerHTML=`✏️ <b>Active label: ${sNames[m]}</b> — Click a paragraph to tag it with this label.`;
+}
+
+function annoPara(pid){
+  const el=document.getElementById(pid);
+  const lb=document.getElementById('lbl_'+pid);
+  if(paraAnno[pid]===annoMode){
+    el.className='tpara';lb.innerHTML='';delete paraAnno[pid];
+  } else {
+    el.className='tpara '+sCls[annoMode];
+    lb.innerHTML=`<span class="glabel ${sGl[annoMode]}">${sLbl[annoMode]}</span>`;
+    paraAnno[pid]=annoMode;
+  }
+  updateAnno();
+}
+
+function updateAnno(){
+  const tot=textData.length,done=Object.keys(paraAnno).length;
+  const correct=textData.filter(p=>paraAnno[p.id]===p.stage).length;
+  let h=`<div style="font-size:12.5px;color:var(--ink2);margin-bottom:7px">Paragraphs tagged: <b>${done}/${tot}</b> &nbsp;|&nbsp; Correctly labelled: <b>${correct}</b></div>`;
+  h+=`<div style="height:5px;background:var(--cream2);border-radius:3px;overflow:hidden"><div style="width:${(done/tot)*100}%;height:100%;background:var(--forest2);border-radius:3px;transition:width .3s"></div></div>`;
+  if(done===tot&&correct===tot) h+=`<div style="margin-top:8px;font-size:12px;color:var(--forest);background:var(--forest3);padding:6px 10px;border-radius:6px">🎉 All genre stages correctly identified! Well done.</div>`;
+  document.getElementById('annoProgress').innerHTML=h;
+}
+
+// ── HOTS ──────────────────────────────────────────────────────────────────
+function buildHOTS(){
+  let h='';
+  hotsQs.forEach(q=>{
+    h+=`<div class="hots-item"><div class="hots-num">QUESTION ${q.n}</div><div class="hots-q">${q.q}</div><div class="hots-lvl">Level: ${q.lvl}</div><textarea id="ht${q.n}" placeholder="${q.ph}" oninput="saveHOTS(${q.n})"></textarea><div class="wc" id="hwc${q.n}">0 words</div></div>`;
+  });
+  document.getElementById('hotsContainer').innerHTML=h;
+}
+
+function saveHOTS(n){
+  hotsAns[n]=document.getElementById('ht'+n).value;
+  document.getElementById('hwc'+n).textContent=hotsAns[n].trim().split(/\s+/).filter(Boolean).length+' words';
+}
+
+// ── PADLET ──────────────────────────────────────────────────────────────────
+function buildPad(){
+  document.getElementById('padBoard').innerHTML=padPosts.map((p,i)=>
+    `<div class="stickycard ${p.c}"><div class="sc-grp">${p.g}</div><div class="sc-txt">${p.t}</div><div class="sc-like" onclick="likeP(${i})" id="pl${i}">♥ ${p.lk}</div></div>`
+  ).join('');
+}
+
+function likeP(i){padPosts[i].lk++;document.getElementById('pl'+i).textContent='♥ '+padPosts[i].lk;}
+
+function padCount(){
+  const v=document.getElementById('padTxt').value;
+  document.getElementById('padWc').textContent=v.trim().split(/\s+/).filter(Boolean).length+' words';
+}
+
+function postPad(){
+  const v=document.getElementById('padTxt').value.trim();
+  if(v.split(/\s+/).filter(Boolean).length<5){alert('Please write at least 5 words before posting.');return;}
+  const cs=['sc1','sc2','sc3','sc4','sc5'];
+  padPosts.push({g:'Your Post',t:v,c:cs[Math.floor(Math.random()*cs.length)],lk:0});
+  document.getElementById('padTxt').value='';
+  document.getElementById('padWc').textContent='0 words';
+  buildPad();
+}
+
+// ── IC ──────────────────────────────────────────────────────────────────
+function buildIC(){
+  let h='';
+  icQs.forEach((q,i)=>{
+    h+=`<div class="icq"><div class="icq-hd"><div class="icq-num">${i+1}</div><span class="icq-lvl ${q.lvl}">${q.lvlTxt}</span></div><div class="icq-q">${q.q}</div><div class="icq-opts">`;
+    q.opts.forEach((o,oi)=>h+=`<div class="icq-o" id="ico${i}_${oi}" onclick="answIC(${i},${oi})">${o}</div>`);
+    h+=`</div></div>`;
+  });
+  document.getElementById('icQContainer').innerHTML=h;
+}
+
+function answIC(qi,oi){
+  if(icDone||icAns[qi]!==undefined)return;
+  icAns[qi]=oi;
+  document.querySelectorAll(`[id^="ico${qi}_"]`).forEach(e=>{e.classList.add('icq-locked');e.style.pointerEvents='none';});
+  document.getElementById(`ico${qi}_${oi}`).classList.add('icq-sel');
+  updateICDots();
+}
+
+function updateICDots(){
+  document.getElementById('icDots').innerHTML=icQs.map((q,i)=>
+    `<div class="ic-dot-item"><div class="iddot ${icAns[i]!==undefined?'on':''}"></div>Q${i+1} (${q.lvlTxt})</div>`
+  ).join('');
+}
+
+function jrnlCount(){
+  const v=document.getElementById('jrnlTxt').value;
+  document.getElementById('jrnlWc').textContent=v.trim().split(/\s+/).filter(Boolean).length+' words';
+}
+
+function submitAll(){
+  if(Object.keys(icAns).length<icQs.length){alert('Please answer all 6 questions before finishing.');return;}
+  icDone=true;
+  icQs.forEach((q,i)=>{
+    document.getElementById(`ico${i}_${icAns[i]}`).classList.remove('icq-sel');
+    document.getElementById(`ico${i}_${icAns[i]}`).classList.add(icAns[i]===q.ans?'icq-ok':'icq-bad');
+    if(icAns[i]!==q.ans) document.getElementById(`ico${i}_${q.ans}`).classList.add('icq-ok');
+  });
+  buildScore();
+  nav(4);
+}
+
+// ── SCORE ──────────────────────────────────────────────────────────────────
+function buildScore(){
+  const cor=icQs.filter((q,i)=>icAns[i]===q.ans).length;
+  const litC=icQs.filter((q,i)=>q.lvl==='lv-lit'&&icAns[i]===q.ans).length;
+  const litT=icQs.filter(q=>q.lvl==='lv-lit').length;
+  const infC=icQs.filter((q,i)=>q.lvl==='lv-inf'&&icAns[i]===q.ans).length;
+  const infT=icQs.filter(q=>q.lvl==='lv-inf').length;
+  const evC=icQs.filter((q,i)=>q.lvl==='lv-eval'&&icAns[i]===q.ans).length;
+  const evT=icQs.filter(q=>q.lvl==='lv-eval').length;
+  const pct=Math.round((cor/icQs.length)*100);
+  const lbl=pct>=80?'Outstanding! 🌟':pct>=60?'Good work! Keep practising 👍':'Keep going! 💪';
+  document.getElementById('scoreCard').innerHTML=`
+    <div class="sc-bignum">${cor}<span class="sc-denom">/${icQs.length}</span></div>
+    <div class="sc-lbl">${lbl} &nbsp;·&nbsp; Score: ${pct}%</div>
+    <div class="sc-bars">
+      ${[{l:'Literal',c:litC,t:litT,col:'#60A5FA'},{l:'Inferential',c:infC,t:infT,col:'#FBB040'},{l:'Evaluative',c:evC,t:evT,col:'#F87171'}].map(b=>`
+      <div class="scmb">
+        <div class="scmb-track"><div class="scmb-fill" style="height:${Math.round((b.c/b.t)*100)}%;background:${b.col}"></div></div>
+        <div class="scmb-lbl">${b.l}<br>${b.c}/${b.t}</div>
+      </div>`).join('')}
+    </div>`;
+  document.getElementById('actList').innerHTML=`
+    ${vidDone?'✓':'○'} Watched contextual video<br>
+    ${vocabCount>=vocabPairs.length?'✓':'○'} Vocabulary matching (${vocabCount}/${vocabPairs.length})<br>
+    ${Object.keys(preAns).length>=preQuestions.length?'✓':'○'} Pre-reading quiz<br>
+    ${Object.keys(paraAnno).length>0?'✓':'○'} Genre annotation (${Object.keys(paraAnno).length}/${textData.length} paragraphs)<br>
+    ${Object.values(hotsAns).some(v=>v&&v.trim())?'✓':'○'} HOTS written responses<br>
+    ${padPosts.length>initPads.length?'✓':'○'} Posted on Padlet board<br>
+    ✓ Independent comprehension test (${cor}/${icQs.length})`;
+}
+</script>
+</body>
+</html>
